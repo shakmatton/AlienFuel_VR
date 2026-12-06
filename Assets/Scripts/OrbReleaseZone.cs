@@ -44,7 +44,7 @@ public class OrbReleaseZone : MonoBehaviour
 
     private bool EhJogador(Collider outro)
     {
-        return outro.GetComponentInParent<PlayerOrbInteraction>() != null;
+        return outro.GetComponent<CharacterController>() != null;
     }
 
 
