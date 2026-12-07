@@ -465,64 +465,96 @@ public class FinalSequenceController : MonoBehaviour
     // ANIMAÇÃO DE MOVIMENTO DO DISCO
     // =========================================================
 
-    private IEnumerator MoverDiscoAte(
-        Transform destino,
-        float duracao)
+    
+    
+private IEnumerator MoverDiscoAte(
+    Transform destino,
+    float duracao)
+{
+    Transform discoTransform = discoProjetor.transform;
+
+    Vector3 posicaoInicial = discoTransform.position;
+    Quaternion rotacaoInicial = discoTransform.rotation;
+
+    Vector3 posicaoFinal = destino.position;
+    Quaternion rotacaoFinal = destino.rotation;
+
+    // Distância entre o início e o destino.
+    float distancia = Vector3.Distance(
+        posicaoInicial,
+        posicaoFinal
+    );
+
+    // Altura do arco. Um valor maior produz uma trajetória
+    // mais pronunciada.
+    float alturaArco = Mathf.Max(
+        distancia * 0.55f,
+        0.75f
+    );
+
+    // Primeiro ponto de controle: faz o disco subir
+    // inicialmente a partir do topo da nave.
+    Vector3 pontoControle1 =
+        posicaoInicial + Vector3.up * alturaArco;
+
+    // Segundo ponto de controle: mantém o disco elevado
+    // antes de iniciar a descida até o destino.
+    Vector3 pontoControle2 =
+        posicaoFinal + Vector3.up * (alturaArco * 0.75f);
+
+    if (duracao <= 0f)
     {
-        Transform discoTransform = discoProjetor.transform;
-
-        Vector3 posicaoInicial = discoTransform.position;
-        Quaternion rotacaoInicial = discoTransform.rotation;
-
-        Vector3 posicaoFinal = destino.position;
-        Quaternion rotacaoFinal = destino.rotation;
-
-        if (duracao <= 0f)
-        {
-            discoTransform.SetPositionAndRotation(
-                posicaoFinal,
-                rotacaoFinal
-            );
-
-            yield break;
-        }
-
-        float tempo = 0f;
-
-        while (tempo < duracao)
-        {
-            tempo += Time.unscaledDeltaTime;
-
-            float progresso = Mathf.Clamp01(
-                tempo / duracao
-            );
-
-            float suave = Mathf.SmoothStep(
-                0f,
-                1f,
-                progresso
-            );
-
-            discoTransform.position = Vector3.Lerp(
-                posicaoInicial,
-                posicaoFinal,
-                suave
-            );
-
-            discoTransform.rotation = Quaternion.Slerp(
-                rotacaoInicial,
-                rotacaoFinal,
-                suave
-            );
-
-            yield return null;
-        }
-
         discoTransform.SetPositionAndRotation(
             posicaoFinal,
             rotacaoFinal
         );
+
+        yield break;
     }
+
+    float tempo = 0f;
+
+    while (tempo < duracao)
+    {
+        tempo += Time.unscaledDeltaTime;
+
+        float progresso = Mathf.Clamp01(
+            tempo / duracao
+        );
+
+        float suave = Mathf.SmoothStep(
+            0f,
+            1f,
+            progresso
+        );
+
+        // Curva Bézier cúbica.
+        float inverso = 1f - suave;
+
+        Vector3 posicao =
+            Mathf.Pow(inverso, 3f) * posicaoInicial +
+            3f * Mathf.Pow(inverso, 2f) * suave * pontoControle1 +
+            3f * inverso * Mathf.Pow(suave, 2f) * pontoControle2 +
+            Mathf.Pow(suave, 3f) * posicaoFinal;
+
+        discoTransform.position = posicao;
+
+        discoTransform.rotation = Quaternion.Slerp(
+            rotacaoInicial,
+            rotacaoFinal,
+            suave
+        );
+
+        yield return null;
+    }
+
+    discoTransform.SetPositionAndRotation(
+        posicaoFinal,
+        rotacaoFinal
+    );
+}
+
+
     
     
     private void DesativarCollidersZonaLiberacao()
